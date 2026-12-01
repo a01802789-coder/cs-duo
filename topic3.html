@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS Topic 3: Hardware</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--fg:#3c3c3c;--mut:#777;--line:#e5e5e5;--g:#58cc02;--gd:#58a700;--r:#ff4b4b;--rd:#ea2b2b;--b:#1cb0f6;--bd:#1899d6;--y:#ffc800;--gl:#d7ffb8;--rl:#ffdfe0}
+@media(prefers-color-scheme:dark){:root{--bg:#131f24;--fg:#e8f0f3;--mut:#8aa0a8;--line:#37464f;--gl:#1f3a14;--rl:#3d1a1c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Nunito,system-ui,sans-serif;font-weight:700;min-height:100vh}
+#app{max-width:640px;margin:0 auto;padding:16px 16px 140px}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:18px;padding:4px 0 12px}
+.top a{color:var(--b);text-decoration:none;font-size:15px}
+.unit{border-radius:16px;padding:16px;color:#fff;font-weight:900;font-size:20px;margin:22px 0 14px}
+.unit small{display:block;font-weight:700;font-size:14px;opacity:.9}
+.path{display:flex;flex-direction:column;align-items:center;gap:14px}
+.node{width:76px;height:70px;border-radius:50%;border:0;color:#fff;font-size:28px;font-weight:900;box-shadow:0 7px 0 var(--sh);background:var(--c);transition:transform .1s}
+.node:active:not(:disabled){transform:translateY(5px);box-shadow:0 2px 0 var(--sh)}
+.node:disabled{background:#e5e5e5;--sh:#b7b7b7;color:#afafaf;cursor:not-allowed}
+@media(prefers-color-scheme:dark){.node:disabled{background:#37464f;--sh:#232f36;color:#6b7f88}}
+.node.done{background:var(--y);--sh:#cd9d00}
+.lesson{display:flex;flex-direction:column;min-height:100vh}
+.bar{display:flex;align-items:center;gap:14px;padding:8px 0 20px}
+.x{background:none;border:0;font-size:26px;color:var(--mut);font-weight:900}
+.prog{flex:1;height:16px;background:var(--line);border-radius:9px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--g);border-radius:9px;transition:width .35s}
+.hearts{color:var(--r);font-weight:900;font-size:18px}
+h2{font-size:24px;font-weight:900;margin:0 0 18px;line-height:1.3}
+.blank{display:inline-block;min-width:90px;border-bottom:3px solid var(--mut);margin:0 4px;color:var(--b);text-align:center}
+.opts{display:grid;gap:12px}
+.opt{text-align:left;padding:15px 16px;border:2px solid var(--line);border-bottom-width:5px;border-radius:14px;background:var(--bg);font-size:17px;overflow-wrap:anywhere}
+.opt:hover{background:var(--line)}
+.opt.sel{border-color:var(--b);background:rgba(28,176,246,.14)}
+.opt.ok{border-color:var(--g);background:var(--gl)}
+.opt.bad{border-color:var(--r);background:var(--rl)}
+input.ans{width:100%;padding:16px;border:2px solid var(--line);border-radius:14px;font:inherit;font-size:20px;background:var(--bg);color:var(--fg)}
+.foot{position:fixed;left:0;right:0;bottom:0;border-top:2px solid var(--line);background:var(--bg);padding:16px}
+.foot.ok{background:var(--gl);border-color:var(--gl)}.foot.bad{background:var(--rl);border-color:var(--rl)}
+.foot>div{max-width:608px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.msg{font-size:15px;line-height:1.4;flex:1}.msg b{font-size:20px;display:block}
+.foot.ok .msg{color:var(--gd)}.foot.bad .msg{color:var(--rd)}
+.btn{border:0;border-bottom:5px solid var(--gd);background:var(--g);color:#fff;font-weight:900;font-size:16px;letter-spacing:.5px;padding:14px 28px;border-radius:14px;min-width:150px}
+.btn:disabled{background:var(--line);border-color:#b7b7b7;color:#afafaf;cursor:not-allowed}
+.foot.bad .btn{background:var(--r);border-color:var(--rd)}
+.end{text-align:center;margin:auto;padding:30px 0}
+.end .big{font-size:72px}.end h2{font-size:30px}
+.stats{display:flex;gap:12px;justify-content:center;margin:20px 0 10px}
+.stat{border:2px solid var(--y);border-radius:14px;padding:10px 20px;color:var(--y);font-weight:900;font-size:22px}
+.stat.s2{border-color:var(--g);color:var(--g)}
+.stat small{display:block;font-size:12px;color:var(--mut)}
+.reset{background:none;border:0;color:var(--mut);margin-top:30px;text-decoration:underline}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ['m', question, [correct, ...wrong], explanation]
+// ['f', sentence with ___, answer, [wrong words], explanation]
+// ['t', question, [accepted answers], explanation]
+const UNITS=[
+{n:'Networks and addresses',c:'#ff9600',sh:'#cc7800',q:[
+['f','If there is more than one ___ to the destination device, the router will try to find the most efficient one.','route',['packet','port','address'],'A router picks the best route for data to reach its destination.'],
+['f','The most efficient route might be the one with the ___ connection or the one with the least traffic.','fastest',['slowest','oldest','longest'],'Routers look for the fastest connection or the least busy path.'],
+['f','When data packets are sent across a network, the ___ and receiver IP addresses are included in the packet header.','sender',['router','server','storage'],'Each packet header holds both the sender’s and the receiver’s IP address.'],
+['f','The sender and receiver IP addresses are included in the packet ___.','header',['footer','payload','checksum'],'The packet header carries the addressing information.'],
+['m','Which of the following is NOT a role of a router?',['They can assign MAC addresses to devices.','They connect a LAN to the internet.','They find the most efficient route for data.','They can offer wireless connectivity.'],'MAC addresses are assigned to devices by the manufacturer. The rest are genuine roles of routers.'],
+['f','Routers typically have between 4 and 12 ports to connect computers using ___ cables.','ethernet',['HDMI','USB-C','coaxial'],'Ethernet cables plug into a router’s ports.'],
+['f','Many routers also offer ___ connectivity.','wireless',['optical','magnetic','virtual'],'Most routers also have Wi-Fi.'],
+['t','State the name of the network hardware device used to connect a Local Area Network (LAN) to the internet.',['Router'],'A router connects a LAN to the internet.'],
+['m','Which of the following is a valid IPv4 address?',['200.67.53.43','200.67.53.432','200.53.43','256.67.53.43'],'An IPv4 address is four 8-bit numbers, so each one has a maximum value of 255.'],
+['m','Which of the following is a valid IPv6 address?',['0123:4567:89ab:cdef:0123:4567:89ab:cdef','0123:4567:89ab:gdef:0123:4567:89ab:cdef','0123:89ab:cdef:0123:4567:89ab:cdef','0123:4567:89ab:cdef:0123:4567:89ab:cdef:0123'],'An IPv6 address is 8 groups of 4 hexadecimal characters (digits 0–9 and letters A–F).'],
+['t','How many bits does an IPv4 address consist of?',['32','32 bits'],'IPv4 is four 8-bit numbers: 4 × 8 = 32 bits.'],
+['t','How many bits does an IPv6 address consist of?',['128','128 bits'],'IPv6 is 8 groups of 16 bits: 8 × 16 = 128 bits.'],
+['m','Which of the following is a valid MAC address?',['00:A0:C9:14:C8:29','00:A0:C9:14:C8','00:G0:C9:14:C8:29','00:A0:C9:14:C8:29:3F'],'MAC addresses are usually written as 12 hexadecimal digits (0–9 and A–F), in 6 pairs.'],
+['f','A MAC address is 48 bits long. The first 24 bits are the ___ code.','manufacturer',['router','network','sender'],'The first 24 bits identify the manufacturer.'],
+['f','The second 24 bits of a MAC address are an automatically generated ___ number unique to that device.','serial',['IP','port','random'],'The last 24 bits are a serial number unique to the device.']
+]},
+{n:'Storage',c:'#1cb0f6',sh:'#1899d6',q:[
+['m','A group of students need to edit the same presentation at the same time from home. Which storage is most suitable?',['Cloud storage','Local storage'],'With cloud storage, users can log in from any computer with internet and can work on the same file at the same time.'],
+['m','Data can be stored in the cloud or locally. Which one needs an internet connection to access the data?',['Cloud storage','Local storage','Both','Neither'],'Cloud data lives on remote servers, so you need internet to reach it.'],
+['t','State the type of computer located on the internet that is used to store data in cloud storage systems.',['Server'],'Cloud storage data is kept on servers.'],
+['f','___ is a system that allows a computer’s operating system to use secondary storage as though it were RAM.','Virtual memory',['Cache','ROM','Cloud storage'],'Virtual memory lets the OS use secondary storage when RAM is full.'],
+['t','Which type of secondary storage has no moving parts?',['Solid-state','Solid state','Flash'],'Solid-state (flash) storage uses chips, with no moving parts.'],
+['m','Solid-state storage uses logic gates to control the flow of electrons on a chip. Which gate is most used by modern solid-state storage?',['NAND','NOR','XOR','NOT'],'Older devices use NOR flash. More modern devices use NAND flash.'],
+['t','Identify the type of secondary storage that uses a laser to create and read ‘pits’ and ‘lands’.',['Optical storage','Optical'],'CDs, DVDs and Blu-rays are optical storage.'],
+['m','Which of the following is an example of magnetic storage?',['HDD','SSD','DVD','USB flash drive'],'A hard disk drive (HDD) stores data magnetically.'],
+['m','Which of the following is NOT an example of secondary storage?',['ROM','HDD','DVD','CD'],'ROM is primary storage. The rest are secondary storage devices or media.'],
+['f','The contents of primary storage can be ___ accessed by the CPU, which makes it faster than secondary storage.','directly',['indirectly','slowly','never'],'The CPU can read primary storage directly.'],
+['f','The contents of primary storage can be directly accessed by the CPU, which makes it ___ than secondary storage.','faster',['slower','cheaper','larger'],'Direct access makes primary storage faster than secondary storage.']
+]},
+{n:'Input devices and the CPU',c:'#ce82ff',sh:'#a568cc',q:[
+['t','A sportswear manufacturer wants a technology that stores more data than a barcode and lets customers visit its website automatically. What should it use?',['QR Codes','QR Code','QR'],'QR codes store more data than barcodes and can link straight to a website.'],
+['t','Lilian needs to scan all sides of a physical toy character. Which input device should she use?',['3D Scanner','3D'],'A 3D scanner captures the shape of a physical object from all sides.'],
+['f','A ___ is an input device used in airports to copy the data from a passport and input it into the computer.','2D scanner',['microphone','3D scanner','touch screen'],'A 2D scanner copies flat documents like passports.'],
+['m','Which of the following is NOT an advantage of a barcode scanner?',['Suitable for inputting text from a book page.','Quicker than typing in the number.','More accurate than typing in the number.','Fast to use at a checkout.'],'Barcode scanners are quicker and more accurate than typing a barcode number, but they can’t input text from a book page.'],
+['f','A ___ is an input device used to record sound for playback.','microphone',['speaker','scanner','keyboard'],'A microphone records sound.'],
+['m','Both the optical mouse and touch screen are examples of…',['Pointing devices','Scanning devices','Storage devices','Output devices'],'They are used to control a cursor or pointer on screen.'],
+['m','Which is the most suitable device to input letters and numbers into a computer?',['Keyboard','Microphone','Optical mouse','3D scanner'],'A keyboard is designed for typing letters and numbers.'],
+['f','When the CPU reads from a memory location, it first checks whether the data exists in ___ memory.','cache',['virtual','flash','optical'],'Cache is a small, very fast memory checked first.'],
+['f','If the data isn’t in cache, the CPU reads it from the comparatively slower ___.','RAM',['registers','ACC','cache'],'RAM is slower than cache, so it’s checked second.'],
+['m','Why does having multiple cores increase CPU performance?',['Several instructions can be performed simultaneously.','The clock speed is always higher.','The cache gets bigger automatically.','It uses less energy.'],'More cores let the CPU work on several instructions at the same time. Modern CPUs usually have 2 to 16 cores.'],
+['f','Increasing the clock speed increases CPU performance, but it generates more ___.','heat',['storage','memory','cores'],'A faster clock means more heat.'],
+['f','Increasing the clock speed also uses more ___.','energy',['cache','cores','storage'],'A faster clock means more energy use.'],
+['t','How can we express that a CPU can perform 3 billion cycles per second?',['3 GHz','3GHz'],'1 GHz is a billion cycles per second, so 3 billion is 3 GHz.'],
+['f','The ___ is a general purpose register used by the ALU to temporarily store the result of its calculations.','ACC',['RAM','PC','MAR'],'The accumulator (ACC) holds the ALU’s results.']
+]}];
+
+const KEY='cs3',app=document.querySelector('#app'),PER=6,$=s=>document.querySelector(s);
+let P={done:{},xp:0};
+try{P=JSON.parse(localStorage.getItem(KEY)||'')||P}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>s.toLowerCase().replace(/[\s,’'_-]/g,'').replace(/(bits?)$/,'');
+
+function lessons(){const L=[];UNITS.forEach((u,ui)=>{const n=Math.ceil(u.q.length/PER);for(let i=0;i<n;i++)L.push({ui,i,id:ui+'-'+i,qs:u.q.slice(i*PER,i*PER+PER)})});return L}
+
+function home(){
+  const L=lessons();let h=`<div class="top"><span>CS Topic 3: Hardware</span><span>⚡ ${P.xp} XP</span></div><a href="index.html" style="color:var(--b);font-size:14px">← Topic 1: Data Representation</a>`;
+  UNITS.forEach((u,ui)=>{
+    h+=`<div class="unit" style="background:${u.c}"><small>Unit ${ui+1}</small>${u.n}</div><div class="path">`;
+    L.filter(l=>l.ui===ui).forEach(l=>{
+      const k=L.indexOf(l),open=k===0||P.done[L[k-1].id],d=P.done[l.id];
+      const off=Math.round(Math.sin(l.i*1.3)*42);
+      h+=`<button class="node ${d?'done':''}" style="--c:${u.c};--sh:${u.sh};transform:translateX(${off}px)" ${open?'':'disabled'} aria-label="Lesson ${l.i+1} of ${u.n}${d?' (complete)':''}" data-id="${l.id}">${d?'★':l.i+1}</button>`});
+    h+='</div>'});
+  h+=`<div style="text-align:center"><button class="reset" id="rs">Reset progress</button></div>`;
+  app.innerHTML=h;
+  app.querySelectorAll('.node').forEach(b=>b.onclick=()=>start(L.find(l=>l.id===b.dataset.id)));
+  $('#rs').onclick=()=>{if(confirm('Reset all progress?')){P={done:{},xp:0};save();home()}};
+  scrollTo(0,0);
+}
+
+function start(les){show({les,queue:shuf(les.qs),total:les.qs.length,right:0,hearts:5,sel:null,locked:false,fixed:new Set(),miss:new Set()})}
+
+function show(S){
+  if(S.hearts<=0)return fail(S);
+  if(!S.queue.length)return finish(S);
+  const q=S.queue[0];S.sel=null;S.locked=false;
+  const pct=S.fixed.size/S.total*100;
+  let h=`<div class="lesson"><div class="bar"><button class="x" id="qx" aria-label="Quit lesson">✕</button><div class="prog" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><span class="hearts" aria-label="${S.hearts} hearts left">❤ ${S.hearts}</span></div>`;
+  if(q[0]==='f'){
+    h+=`<h2>Fill in the blank</h2><h2 style="font-weight:800">${q[1].replace('___','<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;</span>')}</h2><div class="opts">`;
+    q.opts=shuf([q[2],...q[3]]);
+  }else if(q[0]==='m'){
+    h+=`<h2>${q[1]}</h2><div class="opts">`;q.opts=shuf(q[2]);
+  }else h+=`<h2>${q[1]}</h2><input class="ans" id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" aria-label="Your answer">`;
+  if(q[0]!=='t'){q.opts.forEach((o,i)=>h+=`<button class="opt" data-i="${i}">${o}</button>`);h+='</div>'}
+  h+=`</div><div class="foot" id="ft"><div><span class="msg" id="mg"></span><button class="btn" id="ck" disabled>CHECK</button></div></div>`;
+  app.innerHTML=h;
+  $('#qx').onclick=()=>{if(confirm('Quit? You’ll lose progress in this lesson.'))home()};
+  const ck=$('#ck');
+  if(q[0]==='t'){const i=$('#in');i.focus();i.oninput=()=>ck.disabled=!i.value.trim();i.onkeydown=e=>{if(e.key==='Enter'&&!ck.disabled)ck.click()}}
+  else app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(S.locked)return;app.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');S.sel=+b.dataset.i;ck.disabled=false;const bl=$('.blank');if(bl)bl.textContent=q.opts[S.sel]});
+  ck.onclick=()=>S.locked?next(S):check(S,q);
+}
+
+function check(S,q){
+  let ok,correct;
+  if(q[0]==='t'){ok=q[2].map(norm).includes(norm($('#in').value));correct=q[2][0];$('#in').disabled=true}
+  else{correct=q[0]==='f'?q[2]:q[2][0];ok=q.opts[S.sel]===correct;
+    app.querySelectorAll('.opt').forEach((b,i)=>{b.disabled=true;if(q.opts[i]===correct)b.classList.add('ok');else if(i===S.sel)b.classList.add('bad')})}
+  S.locked=true;
+  if(ok){S.fixed.add(q);if(!S.miss.has(q))S.right++}else{S.hearts--;S.miss.add(q);S.queue.push(q)}
+  $('#ft').className='foot '+(ok?'ok':'bad');
+  $('#mg').innerHTML=ok?`<b>${['Nice!','Correct!','Great job!','Nailed it!'][Math.random()*4|0]}</b>${q[q.length-1]}`:`<b>Not quite</b>Answer: ${correct}<br>${q[q.length-1]}`;
+  const b=$('#ck');b.textContent='CONTINUE';b.disabled=false;b.focus();
+}
+
+function next(S){S.queue.shift();show(S)}
+
+function finish(S){
+  const xp=10+S.right*2;P.xp+=xp;P.done[S.les.id]=1;save();
+  const acc=Math.round(S.right/S.total*100);
+  app.innerHTML=`<div class="end"><div class="big">🏆</div><h2>Lesson complete!</h2><div class="stats"><div class="stat">+${xp}<small>XP</small></div><div class="stat s2">${acc}%<small>First-try</small></div></div></div><div class="foot"><div><button class="btn" id="hm" style="margin:0 auto">CONTINUE</button></div></div>`;
+  $('#hm').onclick=home;$('#hm').focus();
+}
+
+function fail(S){
+  app.innerHTML=`<div class="end"><div class="big">💔</div><h2>Out of hearts</h2><p>Review the explanations and give it another go.</p></div><div class="foot"><div><button class="btn" id="hm" style="margin:0 auto">TRY AGAIN</button></div></div>`;
+  $('#hm').onclick=()=>start(S.les);$('#hm').focus();
+}
+home();
+</script>
+</body>
+</html>
